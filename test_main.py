@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from main import SENTENCE, entry_text, main  # noqa: E402
+from main import SENTENCE, entry_text, main, validate_entry  # noqa: E402
 
 
 class TestEntryText(unittest.TestCase):
@@ -35,6 +35,25 @@ class TestEntryText(unittest.TestCase):
 
     def test_deterministic(self):
         self.assertEqual(entry_text(), entry_text())
+
+    def test_validate_entry_accepts_exact_sentence(self):
+        text = "Every badge mint opens a 24-hour double-streak window where the next check-in counts twice toward the next badge, so each mint speeds up the next one."
+        self.assertEqual(validate_entry(text), text)
+        self.assertEqual(len(text), 150)
+
+    def test_validate_entry_rejects_two_sentences(self):
+        with self.assertRaises(ValueError):
+            validate_entry("First sentence. Second sentence.")
+
+    def test_validate_entry_rejects_too_long(self):
+        with self.assertRaises(ValueError):
+            validate_entry("Word " * 60 + ".")
+
+    def test_validate_entry_rejects_blank_and_multiline(self):
+        with self.assertRaises(ValueError):
+            validate_entry("")
+        with self.assertRaises(ValueError):
+            validate_entry("One line.\nSecond line.")
 
     def test_main_writes_entry_txt(self):
         with tempfile.TemporaryDirectory() as tmp:
